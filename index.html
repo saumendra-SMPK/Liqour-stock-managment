@@ -1361,7 +1361,14 @@ create policy "Allow all stock_transactions" on public.stock_transactions for al
     }
 
     // Barcode / QR Scanner Logic
+    let isScanProcessing = false;
+
+    function normalizeBarcode(val) {
+      return String(val || '').trim().replace(/\s+/g, '').replace(/^0+/, '').toLowerCase();
+    }
+
     function openScannerModal() {
+      isScanProcessing = false;
       document.getElementById('scannerModal').classList.remove('hidden');
       document.getElementById('scannerError').classList.add('hidden');
       document.getElementById('manualBarcodeInput').value = '';
@@ -1406,12 +1413,23 @@ create policy "Allow all stock_transactions" on public.stock_transactions for al
     }
 
     async function onBarcodeScanned(code) {
+      if (isScanProcessing) return;
+      isScanProcessing = true;
+
       playBeep();
       if (navigator.vibrate) navigator.vibrate(100);
       await closeScannerModal();
 
-      const cleaned = code.trim().toLowerCase();
-      const matched = items.find(x => (x.barcode || '').trim().toLowerCase() === cleaned);
+      const rawCleaned = String(code || '').trim().toLowerCase();
+      const normScanned = normalizeBarcode(code);
+
+      const matched = items.find(x => {
+        const itemRaw = String(x.barcode || '').trim().toLowerCase();
+        if (!itemRaw) return false;
+        const normItem = normalizeBarcode(itemRaw);
+        return itemRaw === rawCleaned || (normScanned && normItem === normScanned);
+      });
+
       if (matched) {
         openAdjustModal(matched.id, 'IN');
       } else {
