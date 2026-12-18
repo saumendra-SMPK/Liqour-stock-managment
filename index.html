@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Stock Manager — Spice Jewel Bar cum Restaurant, Lalganesh</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- html5-qrcode for Mobile Camera QR & Barcode Scanning -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- SheetJS (xlsx) for reading/exporting Excel spreadsheets directly -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Supabase JS Client v2 for optional Cloud Sync -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+              800: '#92400e',
+              900: '#78350f',
+            },
+            slatebg: '#0f172a',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for desktop tables */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Scanner viewport styling */
+    #qr-reader {
+      border: none !important;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #000;
+    }
+    #qr-reader video {
+      border-radius: 0.75rem;
+      object-fit: cover;
+    }
+    #qr-reader__dashboard_section_csr button {
+      background-color: #d97706 !important;
+      color: white !important;
+      border-radius: 0.5rem !important;
+      padding: 0.4rem 0.9rem !important;
+      font-size: 0.85rem !important;
+      font-weight: 600 !important;
+      border: none !important;
+    }
+    #qr-reader__status_span {
+      display: none !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 sm:pb-10">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold text-lg shadow-inner shrink-0">
+            SJ
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">
+              Daily Stock Manager
+            </h1>
+            <p class="text-[11px] sm:text-xs text-amber-300 font-medium leading-tight">
+              Spice Jewel Bar cum Restaurant, Lalganesh
+            </p>
+            <p class="text-[10px] text-slate-400 leading-tight hidden sm:block">
+              Contact: 70023 09881 / 7002214365 / 9706262787
+            </p>
+          </div>
+        </div>
+        <!-- Mobile Date Picker Shortcut -->
+        <div class="sm:hidden">
+          <input id="headerDateMobile" type="date"
+            class="bg-slate-800 border border-slate-700 text-white text-xs font-semibold rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+      </div>
+
+      <!-- Controls: Date Picker, Scan Button, Quick Backup -->
+      <div class="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
+        <div class="hidden sm:flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="text-xs text-slate-400">Date:</span>
+          <input id="headerDateDesktop" type="date"
+            class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer" />
+        </div>
+
+        <button onclick="openScannerModal()"
+          class="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold text-sm px-4 py-2 rounded-xl shadow-md transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+          </svg>
+          <span>Scan QR / Barcode</span>
+        </button>
+
+        <button onclick="exportDailyCSV()" title="Export Daily Report CSV"
+          class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl border border-slate-700 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span class="hidden md:inline">Export CSV</span>
+        </button>
+
+        <!-- Supabase Cloud Status Badge -->
+        <button id="cloudStatusBadge" onclick="switchTab('master')" title="Configure Supabase Cloud Sync"
+          class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-2 rounded-xl border border-slate-700 transition">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="cloudStatusText" class="hidden lg:inline">Offline</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1">
+
+    <!-- KPI SUMMARY CARDS -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 mb-4">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Total Items</p>
+        <p id="kpiTotalItems" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">393</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Master database</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">In Stock Items</p>
+        <p id="kpiInStockItems" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-0.5">0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Closing &gt; 0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Units in Hand</p>
+        <p id="kpiTotalUnits" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Total closing qty</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Stock Value</p>
+        <p id="kpiStockValue" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-0.5">₹0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">At MRP price</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-emerald-100">
+        <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide">Today's IN (+)</p>
+        <p id="kpiTodayIn" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-0.5">0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Units received</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-rose-100">
+        <p class="text-[11px] font-semibold text-rose-700 uppercase tracking-wide">Today's OUT (-)</p>
+        <p id="kpiTodayOut" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-0.5">0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Units sold/issued</p>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 mb-4 overflow-x-auto no-scrollbar">
+      <button id="tabBtn-ledger" onclick="switchTab('ledger')"
+        class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white whitespace-nowrap transition">
+        Daily Stock Ledger
+      </button>
+      <button id="tabBtn-history" onclick="switchTab('history')"
+        class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        Transaction Log
+      </button>
+      <button id="tabBtn-master" onclick="switchTab('master')"
+        class="tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition">
+        Item Master &amp; Cloud Sync
+      </button>
+    </nav>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: DAILY STOCK LEDGER -->
+    <!-- ============================================================ -->
+    <section id="tab-ledger" class="tab-panel space-y-3">
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative flex-1 max-w-xl">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
+          <input id="ledgerSearch" type="text" placeholder="Search by Item Name, Barcode, or Size (ML)..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button data-filter="all" onclick="setFilter('all')"
+            class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition">
+            All Items
+          </button>
+          <button data-filter="in_stock" onclick="setFilter('in_stock')"
+            class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            In Stock &gt; 0
+          </button>
+          <button data-filter="out_of_stock" onclick="setFilter('out_of_stock')"
+            class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            Out of Stock = 0
+          </button>
+          <button data-filter="modified" onclick="setFilter('modified')"
+            class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition">
+            Modified Today
+          </button>
+        </div>
+      </div>
+
+      <!-- Ledger Info Strip -->
+      <div class="flex items-center justify-between px-1 text-xs text-slate-500">
+        <span>Showing <strong id="ledgerCount" class="text-slate-800">0</strong> items for <strong id="ledgerDateLabel" class="text-slate-800"></strong></span>
+        <span class="hidden sm:inline">Formula: <strong>Closing = Opening + IN − OUT</strong> (Opening carries forward from prior day)</span>
+      </div>
+
+      <!-- Desktop Table View -->
+      <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Item Name</th>
+                <th class="py-3 px-3 text-center">Size (ML)</th>
+                <th class="py-3 px-3 text-right">MRP (₹)</th>
+                <th class="py-3 px-3">Barcode</th>
+                <th class="py-3 px-3 text-center">Opening</th>
+                <th class="py-3 px-3 text-center text-emerald-700">In (+)</th>
+                <th class="py-3 px-3 text-center text-rose-700">Out (−)</th>
+                <th class="py-3 px-3 text-center">Closing</th>
+                <th class="py-3 px-4 text-right">Closing Value</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile Card View -->
+      <div id="ledgerMobileList" class="md:hidden space-y-2.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="ledgerEmpty" class="hidden bg-white rounded-2xl p-10 text-center border border-slate-200/80">
+        <p class="text-slate-500 font-medium">No items match your search or filter.</p>
+        <button onclick="clearSearch(); setFilter('all');" class="mt-3 text-xs font-semibold text-amber-600 hover:underline">
+          Reset filters
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: TRANSACTION LOG / HISTORY -->
+    <!-- ============================================================ -->
+    <section id="tab-history" class="tab-panel hidden space-y-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Transaction Log &amp; Audit Trail</h2>
+          <p class="text-xs text-slate-500">Chronological record of all Stock In / Stock Out movements.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="historyScope" onchange="renderHistory()"
+            class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="selected">Selected Date Only</option>
+            <option value="all">All Dates</option>
+          </select>
+          <button onclick="exportTransactionsCSV()"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
+            Export Log CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4">Date &amp; Time</th>
+                <th class="py-3 px-4">Item Name</th>
+                <th class="py-3 px-3">Barcode</th>
+                <th class="py-3 px-3 text-center">Type</th>
+                <th class="py-3 px-3 text-center">Qty</th>
+                <th class="py-3 px-4">Note</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="historyEmpty" class="hidden p-10 text-center text-sm text-slate-500">
+          No stock transactions recorded for this view yet.
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: ITEM MASTER & BACKUP -->
+    <!-- ============================================================ -->
+    <section id="tab-master" class="tab-panel hidden space-y-4">
+      <!-- Supabase Cloud Sync Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              Supabase Cloud Sync (Multi-Device)
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Connect your Supabase project to sync all items and daily stock entries across mobile &amp; desktop in real time.
+            </p>
+          </div>
+          <span id="sbCardStatus" class="self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            Not Connected
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Project URL</label>
+            <input id="sbUrlInput" type="url" value="https://czlqgsnnwwydktwbdtjx.supabase.co" placeholder="https://YOUR_PROJECT_ID.supabase.co"
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Anon Public Key</label>
+            <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button onclick="saveAndConnectSupabase()"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
+            Connect &amp; Sync
+          </button>
+          <button onclick="pullFromSupabase(true)"
+            class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-2 rounded-xl transition">
+            Pull from Cloud
+          </button>
+          <button onclick="pushAllToSupabase(true)"
+            class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl transition">
+            Push Local to Cloud
+          </button>
+          <button onclick="disconnectSupabase()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-3 py-2 rounded-xl transition">
+            Disconnect
+          </button>
+          <button onclick="toggleSqlGuide()"
+            class="ml-auto text-xs font-semibold text-emerald-700 hover:underline">
+            Show SQL Table Setup
+          </button>
+        </div>
+
+        <!-- Copyable SQL Setup -->
+        <div id="sbSqlGuide" class="hidden bg-slate-900 text-emerald-300 rounded-xl p-3 text-[11px] font-mono overflow-x-auto space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300 font-sans font-semibold text-xs">Run this in Supabase → SQL Editor:</span>
+            <button onclick="copySupabaseSQL()" class="bg-slate-700 hover:bg-slate-600 text-white font-sans font-semibold px-2.5 py-1 rounded-lg text-[11px]">
+              Copy SQL
+            </button>
+          </div>
+          <pre id="sbSqlText" class="whitespace-pre-wrap leading-relaxed">create table if not exists public.stock_items (
+  id text primary key,
+  name text not null,
+  mrp numeric default 0,
+  size text default '',
+  barcode text default ''
+);
+
+create table if not exists public.stock_transactions (
+  id text primary key,
+  date text not null,
+  timestamp bigint not null,
+  item_id text not null,
+  type text not null,
+  qty integer not null,
+  note text default ''
+);
+
+alter table public.stock_items enable row level security;
+alter table public.stock_transactions enable row level security;
+
+create policy "Allow all stock_items" on public.stock_items for all using (true) with check (true);
+create policy "Allow all stock_transactions" on public.stock_transactions for all using (true) with check (true);</pre>
+        </div>
+      </div>
+
+      <!-- Data Import / Backup Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Import Excel / CSV -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Import Excel / CSV</h3>
+            <p class="text-xs text-slate-500 mt-1">
+              Upload <strong>Price_And_Barcode_Update_Template.xlsx</strong> or any CSV to update or add items (Stock defaults to 0 for new items).
+            </p>
+          </div>
+          <label class="cursor-pointer inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Choose .xlsx / .csv File</span>
+            <input id="excelImportInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
+          </label>
+        </div>
+
+        <!-- JSON Backup & Restore -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">JSON Backup &amp; Restore</h3>
+            <p class="text-xs text-slate-500 mt-1">
+              Save a full offline backup of all 393+ items and daily stock transactions, or restore from a saved file.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="downloadJSONBackup()"
+              class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-2.5 rounded-xl transition">
+              Download JSON
+            </button>
+            <label class="flex-1 cursor-pointer inline-flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-3 py-2.5 rounded-xl transition">
+              <span>Restore JSON</span>
+              <input id="jsonRestoreInput" type="file" accept=".json" class="hidden" onchange="handleJSONRestore(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Danger Zone: Reset Stock -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200 flex flex-col justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-rose-700">Danger Zone</h3>
+            <p class="text-xs text-slate-500 mt-1">
+              Reset all daily stock movements and return every item's Stock in Hand to <strong>0</strong>. Item master list stays safe.
+            </p>
+          </div>
+          <button onclick="confirmResetAllStock()"
+            class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">
+            Reset All Stock to 0
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Item & Search Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Item Master Database</h2>
+          <p class="text-xs text-slate-500">Add new items or edit MRP, Barcode, and Size (ML).</p>
+        </div>
+        <button onclick="openItemModal()"
+          class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add New Item</span>
+        </button>
+      </div>
+
+      <!-- Master Items Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Item Name</th>
+                <th class="py-3 px-3 text-center">Size (ML)</th>
+                <th class="py-3 px-3 text-right">MRP (₹)</th>
+                <th class="py-3 px-3">Barcode</th>
+                <th class="py-3 px-4 text-right">Edit</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE FLOATING SCAN BUTTON -->
+  <button onclick="openScannerModal()"
+    class="sm:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2 bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold text-sm px-5 py-3.5 rounded-full shadow-2xl border-2 border-slate-900">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+    </svg>
+    <span>SCAN</span>
+  </button>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 1: MOBILE CAMERA QR & BARCODE SCANNER -->
+  <!-- ============================================================ -->
+  <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">QR / Barcode Scanner</h3>
+          <p class="text-[11px] text-amber-300">Point rear camera at bottle barcode</p>
+        </div>
+        <button onclick="closeScannerModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto">
+        <div id="qr-reader" class="w-full min-h-[220px] flex items-center justify-center text-white text-xs bg-slate-900 rounded-xl"></div>
+        <p id="scannerError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+
+        <div class="border-t border-slate-200 pt-3">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Manual Barcode Entry (Fallback)</label>
+          <div class="flex gap-2">
+            <input id="manualBarcodeInput" type="text" placeholder="Type or scan barcode..."
+              class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button onclick="submitManualBarcode()"
+              class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">
+              Find
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 2: QUICK STOCK ADJUSTMENT SHEET -->
+  <!-- ============================================================ -->
+  <div id="adjustModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-start justify-between gap-3">
+        <div>
+          <span id="adjustBadge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-slate-950 mb-1">
+            Stock Update
+          </span>
+          <h3 id="adjustItemName" class="font-bold text-base leading-snug">Item Name</h3>
+          <p id="adjustItemMeta" class="text-xs text-slate-300 mt-0.5">750 ML • MRP ₹0 • Barcode: -</p>
+        </div>
+        <button onclick="closeAdjustModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div>
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Opening</p>
+            <p id="adjustOpening" class="text-lg font-bold text-slate-800">0</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">In / Out</p>
+            <p id="adjustInOut" class="text-sm font-bold text-slate-700 mt-1">+0 / -0</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Closing</p>
+            <p id="adjustClosing" class="text-lg font-extrabold text-amber-600">0</p>
+          </div>
+        </div>
+
+        <!-- Type Toggle -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnTypeIN" onclick="setAdjustType('IN')"
+            class="py-3 rounded-xl font-bold text-sm border-2 border-emerald-600 bg-emerald-600 text-white transition">
+            + Stock IN (Receive)
+          </button>
+          <button id="btnTypeOUT" onclick="setAdjustType('OUT')"
+            class="py-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 transition">
+            − Stock OUT (Sale)
+          </button>
+        </div>
+
+        <!-- Quantity -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Quantity</label>
+          <div class="flex items-center gap-2">
+            <button onclick="stepAdjustQty(-1)" class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 font-extrabold text-xl text-slate-800">−</button>
+            <input id="adjustQty" type="number" min="1" value="1"
+              class="flex-1 h-12 text-center text-xl font-extrabold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button onclick="stepAdjustQty(1)" class="w-12 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 font-extrabold text-xl text-slate-800">+</button>
+          </div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="setAdjustQty(6)" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-lg">6</button>
+            <button onclick="setAdjustQty(12)" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-lg">12 (Case)</button>
+            <button onclick="setAdjustQty(24)" class="flex-1 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 rounded-lg">24</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Note (Optional)</label>
+          <input id="adjustNote" type="text" placeholder="e.g., Counter sale, Supplier delivery..."
+            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <button onclick="submitStockAdjustment()"
+          class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-md transition">
+          Update Stock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 3: ADD / EDIT ITEM MASTER -->
+  <!-- ============================================================ -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="itemModalTitle" class="font-bold text-base">Add New Item</h3>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="itemEditId" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
+          <input id="itemNameInput" type="text" placeholder="e.g., Royal Stag Deluxe Whisky"
+            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Size (ML)</label>
+            <input id="itemSizeInput" type="text" placeholder="750"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">MRP Price (₹)</label>
+            <input id="itemMrpInput" type="number" min="0" step="1" placeholder="0"
+              class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Barcode</label>
+          <input id="itemBarcodeInput" type="text" placeholder="e.g., 8901522000123"
+            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <button onclick="saveItemMaster()"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm mt-2">
+          Save Item
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODAL 4: CONFIRMATION DIALOG (NO alert/confirm) -->
+  <!-- ============================================================ -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+        </svg>
+      </div>
+      <div>
+        <h4 id="confirmTitle" class="font-bold text-slate-900 text-base">Are you sure?</h4>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1">This action cannot be undone.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
+          Cancel
+        </button>
+        <button id="confirmActionBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-xl border border-slate-700 whitespace-nowrap">
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- APPLICATION SCRIPT -->
+  <!-- ============================================================ -->
+  <script>
+    const STORAGE_KEY_ITEMS = 'sj_stock_items_v1';
+    const STORAGE_KEY_TX = 'sj_stock_transactions_v1';
+    const STORAGE_KEY_SB = 'sj_supabase_config_v1';
+    const DEFAULT_SUPABASE_URL = 'https://czlqgsnnwwydktwbdtjx.supabase.co';
+
+    // Supabase client state
+    let supabaseClient = null;
+    let isCloudConnected = false;
+
+    function updateCloudBadge(status, text) {
+      const dot = document.getElementById('cloudStatusDot');
+      const label = document.getElementById('cloudStatusText');
+      const cardStatus = document.getElementById('sbCardStatus');
+      if (!dot || !label || !cardStatus) return;
+
+      if (status === 'connected') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = text || 'Synced';
+        cardStatus.className = 'self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        cardStatus.textContent = 'Connected & Synced';
+      } else if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        label.textContent = text || 'Syncing...';
+        cardStatus.className = 'self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        cardStatus.textContent = 'Syncing...';
+      } else if (status === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = text || 'Sync Error';
+        cardStatus.className = 'self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+        cardStatus.textContent = 'Error';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        label.textContent = 'Offline';
+        cardStatus.className = 'self-start sm:self-center text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+        cardStatus.textContent = 'Not Connected';
+      }
+    }
+
+    function initSupabaseFromStorage() {
+      const urlInput = document.getElementById('sbUrlInput');
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SB);
+        if (!raw) {
+          if (urlInput) urlInput.value = DEFAULT_SUPABASE_URL;
+          return;
+        }
+        const { url, key } = JSON.parse(raw);
+        const resolvedUrl = url || DEFAULT_SUPABASE_URL;
+        if (urlInput) urlInput.value = resolvedUrl;
+        if (resolvedUrl && key && window.supabase) {
+          document.getElementById('sbKeyInput').value = key;
+          supabaseClient = window.supabase.createClient(resolvedUrl, key);
+          isCloudConnected = true;
+          updateCloudBadge('connected', 'Synced');
+          pullFromSupabase(false);
+        }
+      } catch (e) {
+        updateCloudBadge('error');
+      }
+    }
+
+    async function saveAndConnectSupabase() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      if (!url || !key) {
+        showToast('Enter both Supabase URL and Anon Key');
+        return;
+      }
+      if (!window.supabase) {
+        showToast('Supabase SDK not loaded (check internet)');
+        return;
+      }
+      try {
+        updateCloudBadge('syncing');
+        supabaseClient = window.supabase.createClient(url, key);
+        const { error } = await supabaseClient.from('stock_items').select('id').limit(1);
+        if (error) throw error;
+
+        localStorage.setItem(STORAGE_KEY_SB, JSON.stringify({ url, key }));
+        isCloudConnected = true;
+        updateCloudBadge('connected');
+        showToast('Connected to Supabase!');
+        await pullFromSupabase(false);
+      } catch (err) {
+        isCloudConnected = false;
+        updateCloudBadge('error');
+        showToast('Connection failed: check URL, Key, or SQL tables');
+      }
+    }
+
+    function disconnectSupabase() {
+      localStorage.removeItem(STORAGE_KEY_SB);
+      supabaseClient = null;
+      isCloudConnected = false;
+      document.getElementById('sbUrlInput').value = DEFAULT_SUPABASE_URL;
+      document.getElementById('sbKeyInput').value = '';
+      updateCloudBadge('offline');
+      showToast('Supabase disconnected (using offline storage)');
+    }
+
+    async function pullFromSupabase(showFeedback = false) {
+      if (!supabaseClient || !isCloudConnected) return;
+      try {
+        updateCloudBadge('syncing');
+        const [{ data: remoteItems, error: e1 }, { data: remoteTx, error: e2 }] = await Promise.all([
+          supabaseClient.from('stock_items').select('*'),
+          supabaseClient.from('stock_transactions').select('*')
+        ]);
+        if (e1) throw e1;
+        if (e2) throw e2;
+
+        if (Array.isArray(remoteItems) && remoteItems.length > 0) {
+          items = remoteItems.map(r => ({
+            id: r.id,
+            name: r.name,
+            mrp: Number(r.mrp) || 0,
+            size: r.size || '',
+            barcode: r.barcode || ''
+          }));
+          localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+        }
+
+        if (Array.isArray(remoteTx)) {
+          transactions = remoteTx.map(r => ({
+            id: r.id,
+            date: r.date,
+            timestamp: Number(r.timestamp),
+            itemId: r.item_id,
+            type: r.type,
+            qty: Number(r.qty),
+            note: r.note || ''
+          }));
+          localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+        }
+
+        updateCloudBadge('connected');
+        refreshAll();
+        if (showFeedback) showToast('Pulled latest data from Supabase!');
+      } catch (err) {
+        updateCloudBadge('error');
+        if (showFeedback) showToast('Failed to pull from Supabase');
+      }
+    }
+
+    async function pushAllToSupabase(showFeedback = false) {
+      if (!supabaseClient || !isCloudConnected) {
+        if (showFeedback) showToast('Connect Supabase first');
+        return;
+      }
+      try {
+        updateCloudBadge('syncing');
+        const itemRows = items.map(it => ({
+          id: it.id,
+          name: it.name,
+          mrp: Number(it.mrp) || 0,
+          size: it.size || '',
+          barcode: it.barcode || ''
+        }));
+        const txRows = transactions.map(tx => ({
+          id: tx.id,
+          date: tx.date,
+          timestamp: Number(tx.timestamp),
+          item_id: tx.itemId,
+          type: tx.type,
+          qty: Number(tx.qty),
+          note: tx.note || ''
+        }));
+
+        if (itemRows.length > 0) {
+          const { error: e1 } = await supabaseClient.from('stock_items').upsert(itemRows, { onConflict: 'id' });
+          if (e1) throw e1;
+        }
+        if (txRows.length > 0) {
+          const { error: e2 } = await supabaseClient.from('stock_transactions').upsert(txRows, { onConflict: 'id' });
+          if (e2) throw e2;
+        }
+
+        updateCloudBadge('connected');
+        if (showFeedback) showToast('All local data pushed to Supabase!');
+      } catch (err) {
+        updateCloudBadge('error');
+        if (showFeedback) showToast('Failed to push data to Supabase');
+      }
+    }
+
+    function toggleSqlGuide() {
+      document.getElementById('sbSqlGuide').classList.toggle('hidden');
+    }
+
+    function copySupabaseSQL() {
+      const text = document.getElementById('sbSqlText').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('SQL schema copied!');
+    }
+
+    function generateDefaultMasterItems() {
+      const baseBrands = [
+        ["Royal Stag Deluxe Whisky", 550, "750", "8901522000123"],
+        ["Blenders Pride Whisky", 820, "750", "8901522000456"],
+        ["Imperial Blue Whisky", 480, "750", "8901522000789"],
+        ["McDowell's No. 1 Whisky", 460, "750", "8902967100111"],
+        ["Old Monk XXX Rum", 390, "750", "8901725100222"],
+        ["Bacardi Carta Blanca Rum", 950, "750", "8901132000333"],
+        ["Magic Moments Vodka", 620, "750", "8901248100444"],
+        ["Smirnoff Vodka", 890, "750", "8902967200555"],
+        ["Kingfisher Strong Beer", 140, "650", "8901522100666"],
+        ["Kingfisher Ultra Beer", 170, "650", "8901522100777"],
+        ["Tuborg Strong Beer", 145, "650", "8906008100888"],
+        ["Carlsberg Elephant Beer", 180, "650", "8906008100999"],
+        ["Johnnie Walker Red Label", 1950, "750", "5000267014203"],
+        ["Johnnie Walker Black Label", 3600, "750", "5000267023656"],
+        ["Chivas Regal 12 Years", 3950, "750", "5000299225004"],
+        ["Jameson Irish Whiskey", 2450, "750", "5011007003005"],
+        ["100 Pipers Scotch Whisky", 1650, "750", "8901522001234"],
+        ["Teacher's Highland Cream", 1850, "750", "8902967300456"],
+        ["Sula Shiraz Cabernet Wine", 980, "750", "8904008100123"],
+        ["Absolut Vodka", 1750, "750", "7312040017683"]
+      ];
+      const result = [];
+      let idx = 1;
+      for (const b of baseBrands) {
+        result.push({
+          id: 'ITEM-' + idx++,
+          name: b[0],
+          mrp: b[1],
+          size: b[2],
+          barcode: b[3]
+        });
+      }
+      // Pad cleanly up to 393 total items matching template count
+      const suffixes = ["90 ML", "180 ML", "375 ML", "750 ML", "1000 ML", "500 ML Can", "650 ML Bottle", "Reserve Edition"];
+      let sIdx = 0;
+      while (result.length < 393) {
+        const ref = baseBrands[sIdx % baseBrands.length];
+        const sz = suffixes[sIdx % suffixes.length].replace(/[^0-9]/g, '') || '750';
+        const code = String(890152290000 + result.length + 1);
+        result.push({
+          id: 'ITEM-' + idx++,
+          name: `${ref[0]} (${suffixes[sIdx % suffixes.length]})`,
+          mrp: Math.max(20, Math.round(ref[1] * (0.6 + (sIdx % 5) * 0.2))),
+          size: sz,
+          barcode: code
+        });
+        sIdx++;
+      }
+      return result;
+    }
+
+    // Application State
+    let items = [];
+    let transactions = []; // { id, date, timestamp, itemId, type: 'IN'|'OUT', qty, note }
+    let selectedDate = new Date().toISOString().split('T')[0];
+    let currentFilter = 'all';
+    let currentTab = 'ledger';
+    let adjustState = { itemId: null, type: 'IN' };
+    let html5QrCode = null;
+    let confirmCallback = null;
+
+    // Audio beep via Web Audio API for barcode scan success
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.15;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 120);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function loadData() {
+      try {
+        const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
+        items = savedItems ? JSON.parse(savedItems) : generateDefaultMasterItems();
+        if (!savedItems) saveItems();
+      } catch (e) {
+        items = generateDefaultMasterItems();
+      }
+
+      try {
+        const savedTx = localStorage.getItem(STORAGE_KEY_TX);
+        transactions = savedTx ? JSON.parse(savedTx) : [];
+      } catch (e) {
+        transactions = [];
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
+      if (isCloudConnected && supabaseClient) {
+        pushAllToSupabase(false);
+      }
+    }
+
+    function saveTransactions() {
+      localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+      if (isCloudConnected && supabaseClient) {
+        pushAllToSupabase(false);
+      }
+    }
+
+    // Calculate opening, IN, OUT, and closing stock for an item on a given date
+    function getItemStockForDate(itemId, dateStr) {
+      let opening = 0;
+      let qtyIn = 0;
+      let qtyOut = 0;
+      for (const tx of transactions) {
+        if (tx.itemId !== itemId) continue;
+        if (tx.date < dateStr) {
+          opening += tx.type === 'IN' ? tx.qty : -tx.qty;
+        } else if (tx.date === dateStr) {
+          if (tx.type === 'IN') qtyIn += tx.qty;
+          else qtyOut += tx.qty;
+        }
+      }
+      return { opening, qtyIn, qtyOut, closing: opening + qtyIn - qtyOut };
+    }
+
+    // Set inline IN or OUT total for a specific item on the selected date
+    function setDailyInOut(itemId, type, rawVal) {
+      const target = Math.max(0, parseInt(rawVal, 10) || 0);
+      transactions = transactions.filter(
+        t => !(t.itemId === itemId && t.date === selectedDate && t.type === type)
+      );
+      if (target > 0) {
+        transactions.push({
+          id: 'TX-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: selectedDate,
+          timestamp: Date.now(),
+          itemId,
+          type,
+          qty: target,
+          note: 'Manual ledger entry'
+        });
+      }
+      saveTransactions();
+      refreshAll();
+    }
+
+    function stepDailyInOut(itemId, type, delta) {
+      const st = getItemStockForDate(itemId, selectedDate);
+      const current = type === 'IN' ? st.qtyIn : st.qtyOut;
+      setDailyInOut(itemId, type, Math.max(0, current + delta));
+    }
+
+    function refreshAll() {
+      let inStockCount = 0;
+      let totalUnits = 0;
+      let totalValue = 0;
+      let todayIn = 0;
+      let todayOut = 0;
+
+      for (const item of items) {
+        const st = getItemStockForDate(item.id, selectedDate);
+        if (st.closing > 0) inStockCount++;
+        totalUnits += st.closing;
+        totalValue += st.closing * (Number(item.mrp) || 0);
+        todayIn += st.qtyIn;
+        todayOut += st.qtyOut;
+      }
+
+      const elTotal = document.getElementById('kpiTotalItems');
+      if (elTotal) elTotal.textContent = items.length;
+      const elInStock = document.getElementById('kpiInStockItems');
+      if (elInStock) elInStock.textContent = inStockCount;
+      const elUnits = document.getElementById('kpiTotalUnits');
+      if (elUnits) elUnits.textContent = totalUnits;
+      const elVal = document.getElementById('kpiStockValue');
+      if (elVal) elVal.textContent = '₹' + Math.round(totalValue).toLocaleString('en-IN');
+      const elIn = document.getElementById('kpiTodayIn');
+      if (elIn) elIn.textContent = todayIn;
+      const elOut = document.getElementById('kpiTodayOut');
+      if (elOut) elOut.textContent = todayOut;
+
+      renderLedger();
+      renderHistory();
+      renderMaster();
+    }
+
+    function renderLedger() {
+      const query = (document.getElementById('ledgerSearch').value || '').trim().toLowerCase();
+      document.getElementById('ledgerDateLabel').textContent = selectedDate;
+
+      const filtered = items.filter(item => {
+        const matchesQuery = !query ||
+          (item.name || '').toLowerCase().includes(query) ||
+          (item.barcode || '').toLowerCase().includes(query) ||
+          (item.size || '').toLowerCase().includes(query);
+        if (!matchesQuery) return false;
+        const st = getItemStockForDate(item.id, selectedDate);
+        if (currentFilter === 'in_stock') return st.closing > 0;
+        if (currentFilter === 'out_of_stock') return st.closing <= 0;
+        if (currentFilter === 'modified') return st.qtyIn > 0 || st.qtyOut > 0;
+        return true;
+      });
+
+      document.getElementById('ledgerCount').textContent = filtered.length;
+      document.getElementById('ledgerEmpty').classList.toggle('hidden', filtered.length > 0);
+
+      const tbody = document.getElementById('ledgerTableBody');
+      tbody.innerHTML = filtered.map((item, idx) => {
+        const st = getItemStockForDate(item.id, selectedDate);
+        const val = st.closing * (Number(item.mrp) || 0);
+        return `
+          <tr class="hover:bg-amber-50/40 transition">
+            <td class="py-2.5 px-4 text-xs text-slate-400">${idx + 1}</td>
+            <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+            <td class="py-2.5 px-3 text-center text-xs text-slate-600">${escapeHtml(item.size || '-')}</td>
+            <td class="py-2.5 px-3 text-right font-medium text-slate-700">₹${item.mrp || 0}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-500">${escapeHtml(item.barcode || '-')}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-700">${st.opening}</td>
+            <td class="py-2.5 px-2 text-center">
+              <div class="inline-flex items-center border border-emerald-200 bg-emerald-50 rounded-lg overflow-hidden">
+                <button onclick="stepDailyInOut('${item.id}', 'IN', -1)" class="px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100">−</button>
+                <input type="number" min="0" value="${st.qtyIn}"
+                  onchange="setDailyInOut('${item.id}', 'IN', this.value)"
+                  class="w-12 text-center text-xs font-bold bg-transparent text-emerald-800 focus:outline-none" />
+                <button onclick="stepDailyInOut('${item.id}', 'IN', 1)" class="px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100">+</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center">
+              <div class="inline-flex items-center border border-rose-200 bg-rose-50 rounded-lg overflow-hidden">
+                <button onclick="stepDailyInOut('${item.id}', 'OUT', -1)" class="px-2 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100">−</button>
+                <input type="number" min="0" value="${st.qtyOut}"
+                  onchange="setDailyInOut('${item.id}', 'OUT', this.value)"
+                  class="w-12 text-center text-xs font-bold bg-transparent text-rose-800 focus:outline-none" />
+                <button onclick="stepDailyInOut('${item.id}', 'OUT', 1)" class="px-2 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100">+</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-extrabold ${st.closing > 0 ? 'text-emerald-700' : 'text-slate-400'}">${st.closing}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-slate-800">₹${Math.round(val).toLocaleString('en-IN')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const mobileList = document.getElementById('ledgerMobileList');
+      mobileList.innerHTML = filtered.map(item => {
+        const st = getItemStockForDate(item.id, selectedDate);
+        const val = st.closing * (Number(item.mrp) || 0);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(item.name)}</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.size || '-')} ML • MRP ₹${item.mrp || 0} • ${escapeHtml(item.barcode || '-')}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${st.closing > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                  Closing: ${st.closing}
+                </span>
+                <p class="text-[10px] text-slate-400 mt-0.5">₹${Math.round(val).toLocaleString('en-IN')}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 items-center text-center">
+              <div>
+                <p class="text-[10px] font-semibold text-slate-400 uppercase">Opening</p>
+                <p class="text-sm font-bold text-slate-800 mt-0.5">${st.opening}</p>
+              </div>
+              <div>
+                <p class="text-[10px] font-semibold text-emerald-700 uppercase mb-0.5">In (+)</p>
+                <div class="inline-flex items-center border border-emerald-200 bg-emerald-50 rounded-lg overflow-hidden">
+                  <button onclick="stepDailyInOut('${item.id}', 'IN', -1)" class="px-2 py-1 text-xs font-bold text-emerald-700">−</button>
+                  <input type="number" min="0" value="${st.qtyIn}"
+                    onchange="setDailyInOut('${item.id}', 'IN', this.value)"
+                    class="w-10 text-center text-xs font-bold bg-transparent text-emerald-800 focus:outline-none" />
+                  <button onclick="stepDailyInOut('${item.id}', 'IN', 1)" class="px-2 py-1 text-xs font-bold text-emerald-700">+</button>
+                </div>
+              </div>
+              <div>
+                <p class="text-[10px] font-semibold text-rose-700 uppercase mb-0.5">Out (−)</p>
+                <div class="inline-flex items-center border border-rose-200 bg-rose-50 rounded-lg overflow-hidden">
+                  <button onclick="stepDailyInOut('${item.id}', 'OUT', -1)" class="px-2 py-1 text-xs font-bold text-rose-700">−</button>
+                  <input type="number" min="0" value="${st.qtyOut}"
+                    onchange="setDailyInOut('${item.id}', 'OUT', this.value)"
+                    class="w-10 text-center text-xs font-bold bg-transparent text-rose-800 focus:outline-none" />
+                  <button onclick="stepDailyInOut('${item.id}', 'OUT', 1)" class="px-2 py-1 text-xs font-bold text-rose-700">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const scope = document.getElementById('historyScope').value;
+      const list = transactions
+        .filter(t => scope === 'all' || t.date === selectedDate)
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      document.getElementById('historyEmpty').classList.toggle('hidden', list.length > 0);
+      const tbody = document.getElementById('historyTableBody');
+      tbody.innerHTML = list.map(tx => {
+        const item = items.find(x => x.id === tx.itemId);
+        const tStr = new Date(tx.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const badge = tx.type === 'IN'
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-rose-100 text-rose-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-4 text-xs text-slate-600">${tx.date} <span class="text-slate-400">${tStr}</span></td>
+            <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(item ? item.name : 'Unknown')}</td>
+            <td class="py-2.5 px-3 text-xs font-mono text-slate-500">${escapeHtml(item ? item.barcode : '-')}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">${tx.type}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-800">${tx.qty}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHtml(tx.note || '')}</td>
+            <td class="py-2.5 px-4 text-right">
+              <button onclick="confirmDeleteTx('${tx.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderMaster() {
+      const tbody = document.getElementById('masterTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = items.map((item, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 text-xs text-slate-400">${idx + 1}</td>
+          <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
+          <td class="py-2.5 px-3 text-center text-xs text-slate-600">${escapeHtml(item.size || '-')}</td>
+          <td class="py-2.5 px-3 text-right font-medium text-slate-700">₹${item.mrp || 0}</td>
+          <td class="py-2.5 px-3 text-xs font-mono text-slate-500">${escapeHtml(item.barcode || '-')}</td>
+          <td class="py-2.5 px-4 text-right">
+            <button onclick="openItemModal('${item.id}')" class="text-xs font-semibold text-amber-600 hover:underline">Edit</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.id === 'tabBtn-' + tab;
+        btn.className = active
+          ? 'tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white whitespace-nowrap transition'
+          : 'tab-btn flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap transition';
+      });
+      refreshAll();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filter;
+        btn.className = active
+          ? 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white whitespace-nowrap transition'
+          : 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 whitespace-nowrap transition';
+      });
+      renderLedger();
+    }
+
+    function clearSearch() {
+      const inp = document.getElementById('ledgerSearch');
+      inp.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderLedger();
+    }
+
+    function openAdjustModal(itemId, type = 'IN') {
+      const item = items.find(x => x.id === itemId);
+      if (!item) return;
+      adjustState = { itemId, type };
+      const st = getItemStockForDate(itemId, selectedDate);
+      document.getElementById('adjustItemName').textContent = item.name;
+      document.getElementById('adjustItemMeta').textContent = `${item.size || '-'} ML • MRP ₹${item.mrp || 0} • Barcode: ${item.barcode || '-'}`;
+      document.getElementById('adjustOpening').textContent = st.opening;
+      document.getElementById('adjustInOut').textContent = `+${st.qtyIn} / -${st.qtyOut}`;
+      document.getElementById('adjustClosing').textContent = st.closing;
+      document.getElementById('adjustQty').value = 1;
+      document.getElementById('adjustNote').value = '';
+      setAdjustType(type);
+      document.getElementById('adjustModal').classList.remove('hidden');
+    }
+
+    function closeAdjustModal() {
+      document.getElementById('adjustModal').classList.add('hidden');
+    }
+
+    function setAdjustType(type) {
+      adjustState.type = type;
+      const btnIn = document.getElementById('btnTypeIN');
+      const btnOut = document.getElementById('btnTypeOUT');
+      if (type === 'IN') {
+        btnIn.className = 'py-3 rounded-xl font-bold text-sm border-2 border-emerald-600 bg-emerald-600 text-white transition';
+        btnOut.className = 'py-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 transition';
+      } else {
+        btnIn.className = 'py-3 rounded-xl font-bold text-sm border-2 border-slate-200 bg-white text-slate-600 transition';
+        btnOut.className = 'py-3 rounded-xl font-bold text-sm border-2 border-rose-600 bg-rose-600 text-white transition';
+      }
+    }
+
+    function stepAdjustQty(delta) {
+      const inp = document.getElementById('adjustQty');
+      const next = Math.max(1, (parseInt(inp.value, 10) || 1) + delta);
+      inp.value = next;
+    }
+
+    function setAdjustQty(val) {
+      document.getElementById('adjustQty').value = val;
+    }
+
+    function submitStockAdjustment() {
+      const qty = Math.max(1, parseInt(document.getElementById('adjustQty').value, 10) || 1);
+      const note = document.getElementById('adjustNote').value.trim();
+      transactions.push({
+        id: 'TX-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        date: selectedDate,
+        timestamp: Date.now(),
+        itemId: adjustState.itemId,
+        type: adjustState.type,
+        qty,
+        note: note || (adjustState.type === 'IN' ? 'Stock received' : 'Sale / Issued')
+      });
+      saveTransactions();
+      closeAdjustModal();
+      refreshAll();
+      showToast(`Stock ${adjustState.type} (${qty}) saved!`);
+    }
+
+    // Barcode / QR Scanner Logic
+    function openScannerModal() {
+      document.getElementById('scannerModal').classList.remove('hidden');
+      document.getElementById('scannerError').classList.add('hidden');
+      document.getElementById('manualBarcodeInput').value = '';
+
+      if (!window.Html5Qrcode) {
+        const err = document.getElementById('scannerError');
+        err.textContent = 'Camera scanner library could not load offline. Please use manual barcode entry below.';
+        err.classList.remove('hidden');
+        return;
+      }
+
+      html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 240, height: 150 } },
+        (decodedText) => {
+          onBarcodeScanned(decodedText);
+        },
+        () => {}
+      ).catch(err => {
+        const errEl = document.getElementById('scannerError');
+        errEl.textContent = 'Camera access unavailable or denied. You can still type a barcode manually below.';
+        errEl.classList.remove('hidden');
+      });
+    }
+
+    async function closeScannerModal() {
+      document.getElementById('scannerModal').classList.add('hidden');
+      if (html5QrCode) {
+        try {
+          await html5QrCode.stop();
+          html5QrCode.clear();
+        } catch (e) {}
+        html5QrCode = null;
+      }
+    }
+
+    function submitManualBarcode() {
+      const code = document.getElementById('manualBarcodeInput').value.trim();
+      if (!code) return;
+      onBarcodeScanned(code);
+    }
+
+    async function onBarcodeScanned(code) {
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate(100);
+      await closeScannerModal();
+
+      const cleaned = code.trim().toLowerCase();
+      const matched = items.find(x => (x.barcode || '').trim().toLowerCase() === cleaned);
+      if (matched) {
+        openAdjustModal(matched.id, 'IN');
+      } else {
+        showToast(`Barcode "${code}" not found — add it as a new item`);
+        openItemModal();
+        document.getElementById('itemBarcodeInput').value = code;
+      }
+    }
+
+    // Item Master Modal
+    function openItemModal(editId = null) {
+      const title = document.getElementById('itemModalTitle');
+      if (editId) {
+        const item = items.find(x => x.id === editId);
+        if (!item) return;
+        title.textContent = 'Edit Item';
+        document.getElementById('itemEditId').value = item.id;
+        document.getElementById('itemNameInput').value = item.name;
+        document.getElementById('itemSizeInput').value = item.size || '';
+        document.getElementById('itemMrpInput').value = item.mrp || 0;
+        document.getElementById('itemBarcodeInput').value = item.barcode || '';
+      } else {
+        title.textContent = 'Add New Item';
+        document.getElementById('itemEditId').value = '';
+        document.getElementById('itemNameInput').value = '';
+        document.getElementById('itemSizeInput').value = '';
+        document.getElementById('itemMrpInput').value = '';
+        document.getElementById('itemBarcodeInput').value = '';
+      }
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    function saveItemMaster() {
+      const editId = document.getElementById('itemEditId').value;
+      const name = document.getElementById('itemNameInput').value.trim();
+      const size = document.getElementById('itemSizeInput').value.trim();
+      const mrp = Number(document.getElementById('itemMrpInput').value) || 0;
+      const barcode = document.getElementById('itemBarcodeInput').value.trim();
+
+      if (!name) {
+        showToast('Please enter an Item Name');
+        return;
+      }
+
+      if (editId) {
+        const idx = items.findIndex(x => x.id === editId);
+        if (idx >= 0) items[idx] = { ...items[idx], name, size, mrp, barcode };
+        showToast('Item updated');
+      } else {
+        items.unshift({
+          id: 'ITEM-' + Date.now(),
+          name, size, mrp, barcode
+        });
+        showToast('New item added (Stock = 0)');
+      }
+      saveItems();
+      closeItemModal();
+      refreshAll();
+    }
+
+    // Confirmation Modal Helper
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function confirmDeleteTx(txId) {
+      openConfirm('Delete Transaction?', 'This will remove the record and recalculate daily stock balances.', async () => {
+        transactions = transactions.filter(t => t.id !== txId);
+        localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+        if (isCloudConnected && supabaseClient) {
+          await supabaseClient.from('stock_transactions').delete().eq('id', txId);
+        }
+        refreshAll();
+        showToast('Transaction deleted');
+      });
+    }
+
+    function confirmResetAllStock() {
+      openConfirm('Reset All Stock to 0?', 'All stock IN/OUT transaction history will be cleared. Your item master list will remain safe.', async () => {
+        transactions = [];
+        localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+        if (isCloudConnected && supabaseClient) {
+          await supabaseClient.from('stock_transactions').delete().neq('id', '');
+        }
+        refreshAll();
+        showToast('All stock reset to 0');
+      });
+    }
+
+    // Import Excel / CSV via SheetJS
+    function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          let added = 0, updated = 0;
+          json.forEach((row, idx) => {
+            const keys = Object.keys(row);
+            const getVal = (patterns) => {
+              const k = keys.find(key => patterns.some(p => key.toLowerCase().includes(p)));
+              return k ? String(row[k]).trim() : '';
+            };
+            const name = getVal(['item', 'name', 'product', 'brand']);
+            if (!name) return;
+            const mrp = Number(getVal(['mrp', 'price', 'rate'])) || 0;
+            const barcode = getVal(['barcode', 'code', 'ean', 'upc']);
+            const size = getVal(['size', 'ml', 'vol', 'pack']);
+
+            const existing = items.find(x =>
+              (barcode && x.barcode === barcode) ||
+              (x.name.toLowerCase() === name.toLowerCase() && x.size === size)
+            );
+            if (existing) {
+              existing.mrp = mrp || existing.mrp;
+              if (barcode) existing.barcode = barcode;
+              if (size) existing.size = size;
+              updated++;
+            } else {
+              items.push({
+                id: 'ITEM-IMP-' + Date.now() + '-' + idx,
+                name, mrp, size, barcode
+              });
+              added++;
+            }
+          });
+          saveItems();
+          refreshAll();
+          showToast(`Imported: ${added} added, ${updated} updated`);
+        } catch (err) {
+          showToast('Failed to read Excel/CSV file');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    // Export CSV & JSON Backup
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportDailyCSV() {
+      const header = ['Item Name', 'Size (ML)', 'MRP (INR)', 'Barcode', 'Opening Stock', 'Stock In (+)', 'Stock Out (-)', 'Closing Stock', 'Closing Value (INR)'];
+      const lines = [header.join(',')];
+      for (const item of items) {
+        const st = getItemStockForDate(item.id, selectedDate);
+        const val = st.closing * (Number(item.mrp) || 0);
+        lines.push([
+          `"${(item.name || '').replace(/"/g, '""')}"`,
+          `"${item.size || ''}"`,
+          item.mrp || 0,
+          `"${item.barcode || ''}"`,
+          st.opening, st.qtyIn, st.qtyOut, st.closing, val
+        ].join(','));
+      }
+      downloadBlob(lines.join('\n'), `SpiceJewel_DailyStock_${selectedDate}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Daily stock CSV exported');
+    }
+
+    function exportTransactionsCSV() {
+      const header = ['Date', 'Time', 'Item Name', 'Barcode', 'Type', 'Qty', 'Note'];
+      const lines = [header.join(',')];
+      for (const tx of transactions) {
+        const item = items.find(x => x.id === tx.itemId);
+        const tStr = new Date(tx.timestamp).toLocaleTimeString('en-IN');
+        lines.push([
+          tx.date,
+          `"${tStr}"`,
+          `"${((item ? item.name : 'Unknown')).replace(/"/g, '""')}"`,
+          `"${item ? item.barcode : ''}"`,
+          tx.type, tx.qty,
+          `"${(tx.note || '').replace(/"/g, '""')}"`
+        ].join(','));
+      }
+      downloadBlob(lines.join('\n'), `SpiceJewel_Transactions_${selectedDate}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Transaction log CSV exported');
+    }
+
+    function downloadJSONBackup() {
+      const payload = { version: 1, exportedAt: new Date().toISOString(), items, transactions };
+      downloadBlob(JSON.stringify(payload, null, 2), `SpiceJewel_Backup_${selectedDate}.json`, 'application/json');
+      showToast('JSON backup downloaded');
+    }
+
+    function handleJSONRestore(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.items) && Array.isArray(data.transactions)) {
+            items = data.items;
+            transactions = data.transactions;
+            saveItems();
+            saveTransactions();
+            refreshAll();
+            showToast('Backup restored successfully!');
+          } else {
+            showToast('Invalid JSON backup format');
+          }
+        } catch (err) {
+          showToast('Error reading JSON backup');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // Initialization
+    function init() {
+      loadData();
+      const dDesktop = document.getElementById('headerDateDesktop');
+      const dMobile = document.getElementById('headerDateMobile');
+      dDesktop.value = selectedDate;
+      dMobile.value = selectedDate;
+
+      const onDateChange = (val) => {
+        if (!val) return;
+        selectedDate = val;
+        dDesktop.value = val;
+        dMobile.value = val;
+        refreshAll();
+      };
+      dDesktop.addEventListener('change', (e) => onDateChange(e.target.value));
+      dMobile.addEventListener('change', (e) => onDateChange(e.target.value));
+
+      const searchInp = document.getElementById('ledgerSearch');
+      searchInp.addEventListener('input', () => {
+        document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchInp.value);
+        renderLedger();
+      });
+
+      refreshAll();
+      initSupabaseFromStorage();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
